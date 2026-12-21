@@ -1,201 +1,73 @@
+// src/pages/Contact.js
+// Sends the form to the backend, and only says "sent" if the backend confirms it.
+
 import React, { useState } from 'react';
 
+// Where the backend lives. When deployed, set REACT_APP_API_URL to its real address.
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const EMAIL = 'sequencialreviews@gmail.com'; // backup if sending fails
+const empty = { name: '', email: '', message: '' };
+
+const styles = `
+  .contact { max-width: 600px; margin: 0 auto; padding: 24px 16px; }
+  .contact label { display: block; font-weight: bold; margin-bottom: 16px; }
+  .contact input, .contact textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px;
+    font: inherit; border: 2px solid #ddd; border-radius: 6px; transition: border-color .2s, box-shadow .2s; }
+  .contact input:focus, .contact textarea:focus { outline: none; border-color: #0062cc; box-shadow: 0 0 0 4px rgba(0,98,204,.2); }
+  .contact button { width: 100%; padding: 12px; border: 0; border-radius: 6px; background: #0062cc; color: #fff;
+    font-weight: bold; cursor: pointer; transition: transform .1s; }
+  .contact button:active { transform: scale(.97); }
+  .contact button:disabled { background: #777; cursor: wait; }
+  .result { margin-top: 16px; padding: 12px; border-radius: 6px; animation: appear .3s ease-out; }
+  .ok { background: #d4edda; color: #155724; }
+  .bad { background: #f8d7da; color: #721c24; }
+  @keyframes appear { from { opacity: 0; transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { .result, .contact button { animation: none; transition: none; } }
+`;
+
 export default function Contact() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    message: ''
-  });
+  const [form, setForm] = useState(empty);
+  const [status, setStatus] = useState(''); // '', 'sending', 'sent' or 'failed'
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState('');
+  // One function updates whichever box is being typed in.
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setSubmitMessage('');
-
-    // Basic validation
-    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      setSubmitMessage('Please fill in all fields.');
-      setIsSubmitting(false);
-      return;
-    }
-
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      setSubmitMessage('Please enter a valid email address.');
-      setIsSubmitting(false);
-      return;
-    }
-
-    // Simulate form submission (replace with actual API call)
+  const submit = async (e) => {
+    e.preventDefault(); // stop the browser reloading the page
+    setStatus('sending');
     try {
-      // Here you would typically send the data to your backend
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
-      
-      setSubmitMessage('Thank you! Your message has been sent successfully.');
-      setFormData({ name: '', email: '', message: '' });
-    } catch (error) {
-      setSubmitMessage('Sorry, there was an error sending your message. Please try again.');
+      const response = await fetch(`${API_URL}/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      if (!response.ok) throw new Error('Server rejected the message');
+      setForm(empty);
+      setStatus('sent');
+    } catch {
+      setStatus('failed'); // the typed message stays in the boxes
     }
-    
-    setIsSubmitting(false);
   };
 
   return (
-    <section style={{ maxWidth: '600px', margin: '0 auto', padding: '20px' }}>
+    <section className="contact">
+      <style>{styles}</style>
       <h1>Contact Us</h1>
       <p>Get in touch with Sequencial Reviews. We'd love to hear from you!</p>
-
-      <form onSubmit={handleSubmit} style={{ marginTop: '30px' }}>
-        <div style={{ marginBottom: '20px' }}>
-          <label 
-            htmlFor="name" 
-            style={{ 
-              display: 'block', 
-              marginBottom: '5px', 
-              fontWeight: 'bold',
-              color: '#333'
-            }}
-          >
-            Name *
-          </label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            value={formData.name}
-            onChange={handleInputChange}
-            required
-            style={{
-              width: '100%',
-              padding: '12px',
-              border: '2px solid #ddd',
-              borderRadius: '5px',
-              fontSize: '16px',
-              boxSizing: 'border-box',
-              transition: 'border-color 0.3s'
-            }}
-            onFocus={(e) => e.target.style.borderColor = '#007bff'}
-            onBlur={(e) => e.target.style.borderColor = '#ddd'}
-            placeholder="Enter your full name"
-          />
-        </div>
-
-        <div style={{ marginBottom: '20px' }}>
-          <label 
-            htmlFor="email" 
-            style={{ 
-              display: 'block', 
-              marginBottom: '5px', 
-              fontWeight: 'bold',
-              color: '#333'
-            }}
-          >
-            Email *
-          </label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            value={formData.email}
-            onChange={handleInputChange}
-            required
-            style={{
-              width: '100%',
-              padding: '12px',
-              border: '2px solid #ddd',
-              borderRadius: '5px',
-              fontSize: '16px',
-              boxSizing: 'border-box',
-              transition: 'border-color 0.3s'
-            }}
-            onFocus={(e) => e.target.style.borderColor = '#007bff'}
-            onBlur={(e) => e.target.style.borderColor = '#ddd'}
-            placeholder="Enter your email address"
-          />
-        </div>
-
-        <div style={{ marginBottom: '25px' }}>
-          <label 
-            htmlFor="message" 
-            style={{ 
-              display: 'block', 
-              marginBottom: '5px', 
-              fontWeight: 'bold',
-              color: '#333'
-            }}
-          >
-            Message *
-          </label>
-          <textarea
-            id="message"
-            name="message"
-            value={formData.message}
-            onChange={handleInputChange}
-            required
-            rows="6"
-            style={{
-              width: '100%',
-              padding: '12px',
-              border: '2px solid #ddd',
-              borderRadius: '5px',
-              fontSize: '16px',
-              boxSizing: 'border-box',
-              resize: 'vertical',
-              transition: 'border-color 0.3s',
-              fontFamily: 'inherit'
-            }}
-            onFocus={(e) => e.target.style.borderColor = '#007bff'}
-            onBlur={(e) => e.target.style.borderColor = '#ddd'}
-            placeholder="Tell us what's on your mind..."
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          style={{
-            backgroundColor: isSubmitting ? '#ccc' : '#007bff',
-            color: 'white',
-            padding: '12px 30px',
-            border: 'none',
-            borderRadius: '5px',
-            fontSize: '16px',
-            fontWeight: 'bold',
-            cursor: isSubmitting ? 'not-allowed' : 'pointer',
-            transition: 'background-color 0.3s',
-            width: '100%'
-          }}
-          onMouseOver={(e) => !isSubmitting && (e.target.style.backgroundColor = '#0056b3')}
-          onMouseOut={(e) => !isSubmitting && (e.target.style.backgroundColor = '#007bff')}
-        >
-          {isSubmitting ? 'Sending...' : 'Send Message'}
+      <form onSubmit={submit}>
+        <label>Name<input name="name" value={form.name} onChange={change} required maxLength={100} /></label>
+        <label>Email<input type="email" name="email" value={form.email} onChange={change} required maxLength={200} /></label>
+        <label>Message<textarea name="message" rows="6" value={form.message} onChange={change} required maxLength={2000} /></label>
+        <button type="submit" disabled={status === 'sending'}>
+          {status === 'sending' ? 'Sending...' : 'Send Message'}
         </button>
-
-        {submitMessage && (
-          <div style={{
-            marginTop: '20px',
-            padding: '12px',
-            borderRadius: '5px',
-            backgroundColor: submitMessage.includes('error') ? '#f8d7da' : '#d4edda',
-            color: submitMessage.includes('error') ? '#721c24' : '#155724',
-            border: `1px solid ${submitMessage.includes('error') ? '#f5c6cb' : '#c3e6cb'}`
-          }}>
-            {submitMessage}
-          </div>
-        )}
       </form>
+      {status === 'sent' && <p className="result ok" role="status">Thank you! Your message has been received.</p>}
+      {status === 'failed' && (
+        <p className="result bad" role="alert">
+          Your message was not sent. Please email us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+        </p>
+      )}
     </section>
   );
 }

@@ -1,33 +1,43 @@
+// src/components/Header.js
+// The bar at the top of every page: logo, navigation and cart.
+
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import NavButtons from './NavButtons';
+import { useCart } from '../context/CartContext';
 import './Header.css';
 
+const links = [
+  { label: 'Home', to: '/' },
+  { label: 'Events', to: '/events' },
+  { label: 'Community', to: '/community' },
+  { label: 'Shop', to: '/shop' },
+  { label: 'Account', to: '/account' },
+  { label: 'Socials', to: '/socials' },
+];
+
+// The red number on the cart, and its bounce.
+const styles = `
+  .cart-link { margin-left: auto; margin-right: 20px; color: #fff; text-decoration: none; font-size: 22px; white-space: nowrap; }
+  .badge { display: inline-block; margin-left: 6px; min-width: 22px; padding: 0 5px; border-radius: 12px;
+           background: #c82333; font-size: 13px; line-height: 22px; text-align: center; animation: bounce .4s ease; }
+  @keyframes bounce { 50% { transform: scale(1.5); } }
+  @media (prefers-reduced-motion: reduce) { .badge { animation: none; } }
+`;
+
 export default function Header() {
-  const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const links = [
-    { label: 'Home', to: '/' },
-    { label: 'Events', to: '/events' },
-    { label: 'Community', to: '/community' },
-    { label: 'Shop', to: '/shop' },
-    { label: 'Account', to: '/account' },
-    { label: 'Socials', to: '/socials' },
-  ];
-
-  const toggleMenu = () => {
-    setMenuOpen(!menuOpen);
-  };
+  const [menuOpen, setMenuOpen] = useState(false); // phone menu open or closed
+  const { count } = useCart(); // number of items in the cart
 
   return (
     <header className="header">
+      <style>{styles}</style>
       <Link to="/" className="header-link">
         <h1 className="header-title">Sequencial Hub</h1>
       </Link>
       <button
         className="hamburger"
-        onClick={toggleMenu}
+        onClick={() => setMenuOpen(!menuOpen)}
         aria-label="Toggle menu"
         aria-expanded={menuOpen}
       >
@@ -36,24 +46,11 @@ export default function Header() {
         <span className="hamburger-line"></span>
       </button>
       <NavButtons links={links} isOpen={menuOpen} onLinkClick={() => setMenuOpen(false)} />
-      <button
-        onClick={() => navigate('/cart')}
-        style={{
-          marginLeft: 'auto',
-          marginRight: '20px',
-          backgroundColor: 'transparent',
-          border: 'none',
-          color: 'white',
-          cursor: 'pointer',
-          fontSize: '24px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '5px'
-        }}
-        title="Shopping Cart"
-      >
+      <Link to="/cart" className="cart-link" aria-label={`Cart, ${count} items`}>
         🛒 Cart
-      </button>
+        {/* A new "key" each time the number changes replays the bounce. */}
+        {count > 0 && <span key={count} className="badge">{count}</span>}
+      </Link>
     </header>
   );
 }
